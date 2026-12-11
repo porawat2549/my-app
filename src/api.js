@@ -120,6 +120,33 @@ export async function editProduct(id, body) { if (MOCK) return needServer(); ret
 export async function addProductStock(id, codes) { if (MOCK) return needServer(); return http(`/admin/products/${id}/stock`, "POST", { codes }); }
 export async function deleteProduct(id) { if (MOCK) return needServer(); return http(`/admin/products/${id}/delete`, "POST"); }
 
+// ---------- บัญชีเติมเงิน (ธนาคาร/พร้อมเพย์ที่แสดงให้ลูกค้าโอนเงินเข้า) ----------
+function bankDb() {
+  try { const d = JSON.parse(localStorage.getItem("app_banks")); if (Array.isArray(d)) return d; } catch {}
+  return [];
+}
+const saveBanks = (d) => localStorage.setItem("app_banks", JSON.stringify(d));
+export async function bankAccounts() { // สาธารณะ: เฉพาะบัญชีที่เปิดใช้งาน
+  if (MOCK) return bankDb().filter((b) => b.active);
+  return publicGet("/bank");
+}
+export async function adminBankAccounts() {
+  if (MOCK) return bankDb();
+  return http("/admin/bank");
+}
+export async function addBankAccount(body) {
+  if (MOCK) { const d = bankDb(); const id = (d.reduce((m, x) => Math.max(m, x.id), 0) || 0) + 1; d.push({ id, ...body }); saveBanks(d); return { ok: true }; }
+  return http("/admin/bank", "POST", body);
+}
+export async function editBankAccount(id, body) {
+  if (MOCK) { const d = bankDb(); const i = d.findIndex((x) => x.id === id); if (i >= 0) d[i] = { id, ...body }; saveBanks(d); return { ok: true }; }
+  return http(`/admin/bank/${id}`, "POST", body);
+}
+export async function deleteBankAccount(id) {
+  if (MOCK) { saveBanks(bankDb().filter((x) => x.id !== id)); return { ok: true }; }
+  return http(`/admin/bank/${id}/delete`, "POST");
+}
+
 // อัปโหลดรูป/วิดีโอ (แอดมินเท่านั้น) คืน { url, type }
 export async function upload(file) {
   if (MOCK) return needServer();

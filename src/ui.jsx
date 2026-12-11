@@ -125,15 +125,15 @@ export const Topbar = Navbar;
 
 export function BottomNav({ role, guest }) {
   const { pathname } = useLocation();
-  const items = [["/", "🛍️", "ร้านค้า"], ["/wheel", "🎡", "วงล้อ"]];
-  if (guest) items.push(["/login", "🔑", "เข้าสู่ระบบ"]);
-  else items.push(["/dashboard", "👛", "บัญชี"]);
-  if (role === "admin") items.push(["/admin", "⚙️", "จัดการ"]);
+  const left = [["/", "🛍️", "ร้านค้า"], ["/wheel", "🎡", "วงล้อ"]];
+  const right = role === "admin" ? [["/admin", "⚙️", "จัดการ"]] : [];
+  const primary = guest ? ["/login", "🔑", "เข้าสู่ระบบ"] : ["/dashboard", "👛", "บัญชี"];
+  const item = ([to, ic, t]) => <Link key={to} to={to} className={pathname === to ? "on" : ""}><b>{ic}</b>{t}</Link>;
   return (
     <div className="bnav"><div className="in">
-      {items.map(([to, ic, t]) => (
-        <Link key={to} to={to} className={pathname === to ? "on" : ""}><b>{ic}</b>{t}</Link>
-      ))}
+      {left.map(item)}
+      <Link to={primary[0]} className={"primary " + (pathname === primary[0] ? "on" : "")}><b>{primary[1]}</b><span>{primary[2]}</span></Link>
+      {right.map(item)}
     </div></div>
   );
 }

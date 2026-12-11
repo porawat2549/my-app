@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import useAuth from "../useAuth.js";
-import { topup, inventory } from "../api.js";
+import { topup, inventory, bankAccounts } from "../api.js";
 import { Navbar, BottomNav, Skeleton, baht, dayLabel, PRIZE_CAT } from "../ui.jsx";
 import { ok, fail, copy } from "../alert.js";
 import IdleGuard from "../IdleGuard.jsx";
@@ -19,8 +19,10 @@ export default function Dashboard() {
   const [err, setErr] = useState("");
   const [inv, setInv] = useState(null);
   const [shown, setShown] = useState(null);
+  const [banks, setBanks] = useState(null);
 
   useEffect(() => { if (user) inventory().then(setInv).catch(() => setInv([])); }, [user]);
+  useEffect(() => { if (user) bankAccounts().then(setBanks).catch(() => setBanks([])); }, [user]);
   useEffect(() => {
     if (!file) { setPreview(null); return; }
     const u = URL.createObjectURL(file); setPreview(u);
@@ -58,6 +60,20 @@ export default function Dashboard() {
           <form className="card" onSubmit={submit}>
             <h2>เติมเงินด้วยสลิป</h2>
             <p className="hint">โอนเงินเข้าบัญชีร้านก่อน แล้วกรอกจำนวนที่โอนและแนบสลิป ระบบตรวจยอดและบัญชีผู้รับอัตโนมัติ</p>
+            {banks && banks.length > 0 && (
+              <div style={{ marginTop: 10 }}>
+                {banks.map((b) => (
+                  <div className="row" key={b.id} style={{ background: "var(--s1)", border: "1px solid var(--bd)", borderRadius: 14, padding: "10px 12px", marginTop: 8 }}>
+                    {b.qr && <img src={b.qr} alt="QR" style={{ width: 52, height: 52, borderRadius: 10, objectFit: "cover", background: "#fff" }} />}
+                    <div className="grow">
+                      <div className="t bold sm">{b.bank}</div>
+                      <div className="mu sm">{b.account_no} · {b.account_name}</div>
+                    </div>
+                    <button type="button" className="btn ghost sm" onClick={() => copy(b.account_no)}>คัดลอก</button>
+                  </div>
+                ))}
+              </div>
+            )}
             <label>จำนวนเงิน (บาท)</label>
             <input type="number" inputMode="decimal" min="1" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
             <div className="chips" style={{ marginTop: 10 }}>

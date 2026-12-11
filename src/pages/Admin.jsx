@@ -3,6 +3,7 @@ import useAuth from "../useAuth.js";
 import {
   listUsers, adjustBalance, setRole, adminLogs, adminPrizes, addPrize, addStock, deletePrize, setPrice,
   setPrizeImage, setOdds, upload, adminProducts, addProduct, editProduct, addProductStock, deleteProduct,
+  adminBankAccounts, addBankAccount, editBankAccount, deleteBankAccount,
 } from "../api.js";
 import { Navbar, BottomNav, Skeleton, baht, ago, PRIZE_CAT } from "../ui.jsx";
 import { ask, askNumber, askLines, toast, fail } from "../alert.js";
@@ -13,6 +14,41 @@ import { MediaPicker, Cover } from "../Media.jsx";
 const CAT_TABS = [["all", "ทั้งหมด"], ["money", "การเงิน"], ["wheel", "วงล้อ/รางวัล"], ["shop", "ร้านค้า"], ["session", "เข้า-ออก/2FA"], ["fail", "ล้มเหลว"], ["admin", "สิทธิ์/สมัคร"]];
 const EMPTY = { name: "", emoji: "🎁", category: "card", percent: "10", codes: "", media: [] };
 const EMPTY_P = { name: "", description: "", price: "", media: [], active: true, codes: "" };
+const EMPTY_B = { bank: "", account_no: "", account_name: "", media: [], active: true };
+const BANKS = ["ธนาคารกสิกรไทย (KBank)", "ธนาคารไทยพาณิชย์ (SCB)", "ธนาคารกรุงเทพ (BBL)", "ธนาคารกรุงไทย (KTB)", "ธนาคารกรุงศรีอยุธยา (BAY)", "ธนาคารทหารไทยธนชาต (TTB)", "ธนาคารออมสิน (GSB)", "พร้อมเพย์ (PromptPay)", "อื่นๆ"];
+
+// ---------- ฟอร์มบัญชีเติมเงิน (เพิ่ม/แก้ไข) ----------
+function BankForm({ init, isNew, onSubmit, onCancel }) {
+  const [f, setF] = useState(init);
+  const [busy, setBusy] = useState(false);
+  const up = (k, val) => setF({ ...f, [k]: val });
+  async function go(e) {
+    e.preventDefault(); setBusy(true);
+    const ok = await onSubmit({ bank: f.bank, account_no: f.account_no, account_name: f.account_name, qr: (f.media[0] && f.media[0].url) || "", active: f.active });
+    if (!ok) setBusy(false);
+  }
+  return (
+    <form className="card" onSubmit={go}>
+      <h2>{isNew ? "เพิ่มบัญชีเติมเงิน" : "แก้ไขบัญชีเติมเงิน"}</h2>
+      <label>ธนาคาร / ช่องทาง</label>
+      <input required list="bank-list" maxLength={60} value={f.bank} onChange={(e) => up("bank", e.target.value)} placeholder="เลือกหรือพิมพ์เอง" />
+      <datalist id="bank-list">{BANKS.map((b) => <option key={b} value={b} />)}</datalist>
+      <label>เลขบัญชี / เบอร์พร้อมเพย์</label>
+      <input required maxLength={40} value={f.account_no} onChange={(e) => up("account_no", e.target.value)} placeholder="เช่น 123-4-56789-0" />
+      <label>ชื่อบัญชี</label>
+      <input required maxLength={100} value={f.account_name} onChange={(e) => up("account_name", e.target.value)} placeholder="ชื่อเจ้าของบัญชี" />
+      <label>คิวอาร์โค้ด (ถ้ามี)</label>
+      <MediaPicker value={f.media} onChange={(m) => up("media", m)} max={1} video={false} youtube={false} />
+      <label className="row" style={{ gap: 8, cursor: "pointer" }}>
+        <input type="checkbox" checked={f.active} onChange={(e) => up("active", e.target.checked)} /> แสดงให้ลูกค้าเห็นตอนเติมเงิน
+      </label>
+      <div className="row" style={{ marginTop: 12, gap: 8 }}>
+        <button className="btn grow" disabled={busy}>{busy ? "กำลังบันทึก…" : "บันทึก"}</button>
+        <button type="button" className="btn ghost" onClick={onCancel}>ยกเลิก</button>
+      </div>
+    </form>
+  );
+}
 
 // ---------- ปรับโอกาสของรางวัลเป็น % ----------
 function OddsEditor({ prizes, onSave }) {
@@ -119,6 +155,8 @@ export default function Admin() {
   const [np, setNp] = useState(EMPTY);
   const [addOpen, setAddOpen] = useState(false);
   const [pForm, setPForm] = useState(null); // null | "new" | product
+  const [banks, setBanks] = useState(null);
+  const [bForm, setBForm] = useState(null); // null | "new" | bank
   const imgRef = useRef(null);
   const [imgFor, setImgFor] = useState(null);
 
@@ -126,12 +164,13 @@ export default function Admin() {
   const loadLogs = () => adminLogs(uid, limit).then(setLogs).catch((e) => fail("โหลดประวัติไม่สำเร็จ", e.message));
   const loadPz = () => adminPrizes().then(setPz).catch((e) => fail("โหลดรางวัลไม่สำเร็จ", e.message));
   const loadProds = () => adminProducts().then(setProds).catch((e) => fail("โหลดสินค้าไม่สำเร็จ", e.message));
-  useEffect(() => { if (me) { loadUsers(); loadPz(); loadProds(); } }, [me]);
+  const loadBanks = () => adminBankAccounts().then(setBanks).catch((e) => fail("โหลดบัญชีเติมเงินไม่สำเร็จ", e.message));
+  useEffect(() => { if (me) { loadUsers(); loadPz(); loadProds(); loadBanks(); } }, [me]);
   useEffect(() => { if (me) loadLogs(); }, [me, uid, limit]);
   if (!me) return <Skeleton />;
 
   async function run(fn, msg) {
-    try { await fn(); toast(msg); loadUsers(); loadPz(); loadProds(); loadLogs(); return true; }
+    try { await fn(); toast(msg); loadUsers(); loadPz(); loadProds(); loadLogs(); loadBanks(); return true; }
     catch (e) { fail("ไม่สำเร็จ", e.message); return false; }
   }
   async function adj(u, sign) {
@@ -186,6 +225,18 @@ export default function Admin() {
     if (await ask(`ลบ ${p.name}?`, `จะลบสต็อกที่ยังไม่ขาย ${p.stock} ชิ้น ส่วนที่ลูกค้าซื้อไปแล้วยังอยู่ในคลังของเขา`, "ลบเลย", true))
       run(() => deleteProduct(p.id), "ลบสินค้าแล้ว");
   }
+  async function saveBank(body) {
+    const isNew = bForm === "new";
+    const ok = await run(() => (isNew ? addBankAccount(body) : editBankAccount(bForm.id, body)), isNew ? "เพิ่มบัญชีแล้ว" : "บันทึกบัญชีแล้ว");
+    if (ok) setBForm(null);
+    return ok;
+  }
+  async function bToggle(b) {
+    run(() => editBankAccount(b.id, { bank: b.bank, account_no: b.account_no, account_name: b.account_name, qr: b.qr, active: !b.active }), b.active ? "ซ่อนบัญชีแล้ว" : "เปิดแสดงบัญชีแล้ว");
+  }
+  async function bDel(b) {
+    if (await ask(`ลบบัญชี ${b.bank}?`, b.account_no, "ลบเลย", true)) run(() => deleteBankAccount(b.id), "ลบบัญชีแล้ว");
+  }
 
   const shownUsers = (users || []).filter((u) => u.email.includes(q.trim().toLowerCase()));
   const target = users && users.find((u) => u.id === uid);
@@ -204,7 +255,7 @@ export default function Admin() {
           <div className="stat"><b>฿{users ? baht(users.reduce((s, u) => s + u.balance, 0)) : "–"}</b><span>ยอดรวมทั้งระบบ</span></div>
         </div>
         <div className="seg">
-          {[["users", "ผู้ใช้"], ["shop", "สินค้า"], ["wheel", "วงล้อ"], ["logs", "ประวัติ"]].map(([k, t]) => (
+          {[["users", "ผู้ใช้"], ["shop", "สินค้า"], ["wheel", "วงล้อ"], ["bank", "บัญชีเติมเงิน"], ["logs", "ประวัติ"]].map(([k, t]) => (
             <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t}</button>
           ))}
         </div>
@@ -267,6 +318,34 @@ export default function Admin() {
                 <button className="btn ghost sm" onClick={() => { setPForm(p); window.scrollTo({ top: 0, behavior: "smooth" }); }}>แก้ไข</button>
                 <button className="btn ghost sm" onClick={() => pToggle(p)}>{p.active ? "ซ่อน" : "เปิดขาย"}</button>
                 <button className="btn danger sm" onClick={() => pDel(p)}>ลบ</button>
+              </div>
+            </div>
+          ))}
+        </>)}
+
+        {tab === "bank" && (<>
+          <p className="hint" style={{ margin: "14px 2px 0" }}>บัญชีที่ "แสดง" จะขึ้นในหน้าเติมเงินของลูกค้า ให้โอนเงินเข้าก่อนแนบสลิป · ต้องตรงกับบัญชีที่ตั้งไว้ใน SlipOK (.env) ระบบถึงจะตรวจสลิปผ่าน</p>
+          {!bForm && <button className="btn block" onClick={() => setBForm("new")}>＋ เพิ่มบัญชีเติมเงิน</button>}
+          {bForm && (
+            <BankForm key={bForm === "new" ? "new" : bForm.id} isNew={bForm === "new"} onCancel={() => setBForm(null)} onSubmit={saveBank}
+              init={bForm === "new" ? EMPTY_B : { bank: bForm.bank, account_no: bForm.account_no, account_name: bForm.account_name, media: bForm.qr ? [{ type: "image", url: bForm.qr }] : [], active: bForm.active }} />
+          )}
+          {!banks && <div className="card sk" style={{ height: 90 }} />}
+          {banks && !banks.length && <div className="empty">ยังไม่มีบัญชีเติมเงิน กด "เพิ่มบัญชีเติมเงิน" ด้านบน</div>}
+          {banks && banks.map((b) => (
+            <div className="card" key={b.id} style={b.active ? undefined : { opacity: .65 }}>
+              <div className="row">
+                {b.qr && <div className="ic" style={{ width: 56, height: 56, borderRadius: 12 }}><img src={b.qr} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: 12 }} /></div>}
+                <div className="grow">
+                  <div className="t bold">{b.bank}</div>
+                  <div className="mu sm">{b.account_no} · {b.account_name}</div>
+                  {!b.active && <div className="sm" style={{ color: "var(--mu)" }}>ซ่อนอยู่ (ลูกค้าไม่เห็น)</div>}
+                </div>
+              </div>
+              <div className="row wrapr" style={{ marginTop: 10, gap: 8 }}>
+                <button className="btn ghost sm" onClick={() => { setBForm(b); window.scrollTo({ top: 0, behavior: "smooth" }); }}>แก้ไข</button>
+                <button className="btn ghost sm" onClick={() => bToggle(b)}>{b.active ? "ซ่อน" : "แสดง"}</button>
+                <button className="btn danger sm" onClick={() => bDel(b)}>ลบ</button>
               </div>
             </div>
           ))}
