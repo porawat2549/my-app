@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useOptionalUser } from "../useAuth.js";
-import { products } from "../api.js";
+import { products, services } from "../api.js";
 import { Navbar, BottomNav, Icon, baht } from "../ui.jsx";
 import { Cover } from "../Media.jsx";
 import { fail } from "../alert.js";
@@ -37,15 +37,6 @@ function Banner({ nav }) {
   );
 }
 
-const TILES = [
-  ["shield", "ซื้อไอดีเกม", "#products"],
-  ["cart", "ตลาดซื้อขาย", "#products"],
-  ["gamepad", "เติมเกมทันที", "#products"],
-  ["card", "บัตรเติมเกม", "#products"],
-  ["gift", "ลุ้นรางวัล", "/wheel"],
-  ["phone", "เติมเงินมือถือ", "/dashboard"],
-];
-
 // หน้าแรก = หน้าร้านค้า ทุกคนดูได้ ต้องล็อกอินตอนกดซื้อเท่านั้น
 export default function Store() {
   const { user, loaded } = useOptionalUser();
@@ -53,10 +44,18 @@ export default function Store() {
   const { hash } = useLocation();
   const [list, setList] = useState(null);
   const [q, setQ] = useState("");
+  const [svc, setSvc] = useState(null);
+  useEffect(() => { services().then(setSvc).catch(() => setSvc([])); }, []);
   useEffect(() => { products().then(setList).catch((e) => { setList([]); fail("โหลดสินค้าไม่สำเร็จ", e.message); }); }, []);
   useEffect(() => { if (hash === "#products") setTimeout(() => document.getElementById("products")?.scrollIntoView({ behavior: "smooth" }), 120); }, [hash, list]);
   const shown = useMemo(() => (list || []).filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase())), [list, q]);
-  const tile = (to) => (to.startsWith("#") ? document.getElementById(to.slice(1))?.scrollIntoView({ behavior: "smooth" }) : nav(to));
+  // ลิงก์ของบริการ: # = เลื่อนในหน้า, / = หน้าในเว็บ, http(s) = เว็บภายนอก
+  const tile = (to) => {
+    if (!to) return;
+    if (to.startsWith("#")) document.getElementById(to.slice(1))?.scrollIntoView({ behavior: "smooth" });
+    else if (/^https?:\/\//i.test(to)) window.open(to, "_blank", "noopener,noreferrer");
+    else nav(to);
+  };
   return (
     <>
       <Navbar user={user} />
@@ -69,11 +68,17 @@ export default function Store() {
           <button type="submit">ค้นหา</button>
         </form>
 
-        <div className="tiles">
-          {TILES.map(([ic, t, to]) => (
-            <button key={t} className="tile" onClick={() => tile(to)}><Icon n={ic} size={44} sw={1.5} /><span>{t}</span></button>
-          ))}
-        </div>
+        {svc && !!svc.length && (
+          <div className="tiles">
+            {svc.map((x) => (
+              <button key={x.id} className="tile" onClick={() => tile(x.link)}>
+                {x.image ? <img src={x.image} alt="" /> : <Icon n={x.icon || "star"} size={44} sw={1.5} />}
+                <span>{x.title}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {!svc && <div className="tiles">{[0, 1, 2, 3, 4, 5].map((i) => <div key={i} className="tile sk" />)}</div>}
 
         {!user && loaded && (
           <div className="cta2">

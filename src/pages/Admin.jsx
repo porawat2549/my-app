@@ -4,8 +4,9 @@ import {
   listUsers, adjustBalance, setRole, adminLogs, adminPrizes, addPrize, addStock, deletePrize, setPrice,
   setPrizeImage, setOdds, upload, adminProducts, addProduct, editProduct, addProductStock, deleteProduct,
   adminBankAccounts, addBankAccount, editBankAccount, deleteBankAccount,
+  adminServices, addService, editService, moveService, deleteService,
 } from "../api.js";
-import { Navbar, BottomNav, Skeleton, baht, ago, PRIZE_CAT } from "../ui.jsx";
+import { Navbar, BottomNav, Skeleton, Icon, ICON_KEYS, baht, ago, PRIZE_CAT } from "../ui.jsx";
 import { ask, askNumber, askLines, toast, fail } from "../alert.js";
 import IdleGuard from "../IdleGuard.jsx";
 import LogList, { CATS } from "../LogList.jsx";
@@ -41,6 +42,48 @@ function BankForm({ init, isNew, onSubmit, onCancel }) {
       <MediaPicker value={f.media} onChange={(m) => up("media", m)} max={1} video={false} youtube={false} />
       <label className="row" style={{ gap: 8, cursor: "pointer" }}>
         <input type="checkbox" checked={f.active} onChange={(e) => up("active", e.target.checked)} /> แสดงให้ลูกค้าเห็นตอนเติมเงิน
+      </label>
+      <div className="row" style={{ marginTop: 12, gap: 8 }}>
+        <button className="btn grow" disabled={busy}>{busy ? "กำลังบันทึก…" : "บันทึก"}</button>
+        <button type="button" className="btn ghost" onClick={onCancel}>ยกเลิก</button>
+      </div>
+    </form>
+  );
+}
+
+// ---------- ฟอร์มบริการหน้าแรก (เพิ่ม/แก้ไข) ----------
+const EMPTY_S = { title: "", icon: "star", media: [], link: "#products", active: true };
+const LINK_PRESETS = [["#products", "เลื่อนไปรายการสินค้า"], ["/wheel", "หน้าวงล้อ"], ["/dashboard", "หน้าบัญชี / เติมเงิน"], ["/register", "หน้าสมัครสมาชิก"]];
+function ServiceForm({ init, isNew, onSubmit, onCancel }) {
+  const [f, setF] = useState(init);
+  const [busy, setBusy] = useState(false);
+  const up = (k, val) => setF({ ...f, [k]: val });
+  async function go(e) {
+    e.preventDefault(); setBusy(true);
+    const ok = await onSubmit({ title: f.title, icon: f.icon, image: (f.media[0] && f.media[0].url) || "", link: f.link, active: f.active });
+    if (!ok) setBusy(false);
+  }
+  return (
+    <form className="card" onSubmit={go}>
+      <h2>{isNew ? "เพิ่มบริการ" : "แก้ไขบริการ"}</h2>
+      <label>ชื่อบริการ</label>
+      <input required maxLength={40} value={f.title} onChange={(e) => up("title", e.target.value)} placeholder="เช่น เติมเกมทันที" />
+      <label>ไอคอน</label>
+      <div className="icpick">
+        {ICON_KEYS.map((k) => (
+          <button type="button" key={k} className={f.icon === k ? "on" : ""} onClick={() => up("icon", k)} aria-label={k}><Icon n={k} size={26} sw={1.6} /></button>
+        ))}
+      </div>
+      <label>หรืออัปโหลดรูปไอคอนเอง (ถ้ามี จะใช้แทนไอคอนด้านบน)</label>
+      <MediaPicker value={f.media} onChange={(m) => up("media", m)} max={1} video={false} youtube={false} />
+      <label>ลิงก์เมื่อกด</label>
+      <input maxLength={300} value={f.link} onChange={(e) => up("link", e.target.value)} placeholder="#products หรือ /wheel หรือ https://…" />
+      <div className="chips" style={{ marginTop: 8 }}>
+        {LINK_PRESETS.map(([v, t]) => <button type="button" key={v} className={"chip" + (f.link === v ? " on" : "")} onClick={() => up("link", v)}>{t}</button>)}
+      </div>
+      <p className="hint">ใช้ # เลื่อนในหน้าแรก · / เปิดหน้าในเว็บ · https:// เปิดเว็บภายนอก · เว้นว่างไว้ = กดแล้วไม่ทำอะไร</p>
+      <label className="row" style={{ gap: 8, cursor: "pointer" }}>
+        <input type="checkbox" checked={f.active} onChange={(e) => up("active", e.target.checked)} /> แสดงในหน้าแรก
       </label>
       <div className="row" style={{ marginTop: 12, gap: 8 }}>
         <button className="btn grow" disabled={busy}>{busy ? "กำลังบันทึก…" : "บันทึก"}</button>
@@ -157,6 +200,8 @@ export default function Admin() {
   const [pForm, setPForm] = useState(null); // null | "new" | product
   const [banks, setBanks] = useState(null);
   const [bForm, setBForm] = useState(null); // null | "new" | bank
+  const [svcs, setSvcs] = useState(null);
+  const [sForm, setSForm] = useState(null); // null | "new" | service
   const imgRef = useRef(null);
   const [imgFor, setImgFor] = useState(null);
 
@@ -165,12 +210,13 @@ export default function Admin() {
   const loadPz = () => adminPrizes().then(setPz).catch((e) => fail("โหลดรางวัลไม่สำเร็จ", e.message));
   const loadProds = () => adminProducts().then(setProds).catch((e) => fail("โหลดสินค้าไม่สำเร็จ", e.message));
   const loadBanks = () => adminBankAccounts().then(setBanks).catch((e) => fail("โหลดบัญชีเติมเงินไม่สำเร็จ", e.message));
-  useEffect(() => { if (me) { loadUsers(); loadPz(); loadProds(); loadBanks(); } }, [me]);
+  const loadSvcs = () => adminServices().then(setSvcs).catch((e) => fail("โหลดบริการไม่สำเร็จ", e.message));
+  useEffect(() => { if (me) { loadUsers(); loadPz(); loadProds(); loadBanks(); loadSvcs(); } }, [me]);
   useEffect(() => { if (me) loadLogs(); }, [me, uid, limit]);
   if (!me) return <Skeleton />;
 
   async function run(fn, msg) {
-    try { await fn(); toast(msg); loadUsers(); loadPz(); loadProds(); loadLogs(); loadBanks(); return true; }
+    try { await fn(); toast(msg); loadUsers(); loadPz(); loadProds(); loadLogs(); loadBanks(); loadSvcs(); return true; }
     catch (e) { fail("ไม่สำเร็จ", e.message); return false; }
   }
   async function adj(u, sign) {
@@ -238,6 +284,19 @@ export default function Admin() {
     if (await ask(`ลบบัญชี ${b.bank}?`, b.account_no, "ลบเลย", true)) run(() => deleteBankAccount(b.id), "ลบบัญชีแล้ว");
   }
 
+  async function saveSvc(body) {
+    const isNew = sForm === "new";
+    const ok = await run(() => (isNew ? addService(body) : editService(sForm.id, body)), isNew ? "เพิ่มบริการแล้ว" : "บันทึกบริการแล้ว");
+    if (ok) setSForm(null);
+    return ok;
+  }
+  const sBody = (x, o = {}) => ({ title: x.title, icon: x.icon, image: x.image, link: x.link, active: x.active, ...o });
+  const sToggle = (x) => run(() => editService(x.id, sBody(x, { active: !x.active })), x.active ? "ซ่อนบริการแล้ว" : "แสดงบริการแล้ว");
+  const sMove = (x, d) => run(() => moveService(x.id, d), "จัดลำดับแล้ว");
+  async function sDel(x) {
+    if (await ask(`ลบบริการ ${x.title}?`, "ปุ่มนี้จะหายจากหน้าแรก", "ลบเลย", true)) run(() => deleteService(x.id), "ลบบริการแล้ว");
+  }
+
   const shownUsers = (users || []).filter((u) => u.email.includes(q.trim().toLowerCase()));
   const target = users && users.find((u) => u.id === uid);
   const rows = logs && logs.filter((r) =>
@@ -255,7 +314,7 @@ export default function Admin() {
           <div className="stat"><b>฿{users ? baht(users.reduce((s, u) => s + u.balance, 0)) : "–"}</b><span>ยอดรวมทั้งระบบ</span></div>
         </div>
         <div className="seg">
-          {[["users", "ผู้ใช้"], ["shop", "สินค้า"], ["wheel", "วงล้อ"], ["bank", "บัญชีเติมเงิน"], ["logs", "ประวัติ"]].map(([k, t]) => (
+          {[["users", "ผู้ใช้"], ["shop", "สินค้า"], ["svc", "บริการหน้าแรก"], ["wheel", "วงล้อ"], ["bank", "บัญชีเติมเงิน"], ["logs", "ประวัติ"]].map(([k, t]) => (
             <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t}</button>
           ))}
         </div>
@@ -318,6 +377,37 @@ export default function Admin() {
                 <button className="btn ghost sm" onClick={() => { setPForm(p); window.scrollTo({ top: 0, behavior: "smooth" }); }}>แก้ไข</button>
                 <button className="btn ghost sm" onClick={() => pToggle(p)}>{p.active ? "ซ่อน" : "เปิดขาย"}</button>
                 <button className="btn danger sm" onClick={() => pDel(p)}>ลบ</button>
+              </div>
+            </div>
+          ))}
+        </>)}
+
+        {tab === "svc" && (<>
+          <p className="hint" style={{ margin: "14px 2px 0" }}>ปุ่มบริการที่แสดงใต้ช่องค้นหาในหน้าแรก เพิ่ม แก้ไข ซ่อน และเรียงลำดับได้ (ที่ซ่อนอยู่ลูกค้าจะไม่เห็น)</p>
+          {!sForm && <button className="btn block" onClick={() => setSForm("new")}>＋ เพิ่มบริการ</button>}
+          {sForm && (
+            <ServiceForm key={sForm === "new" ? "new" : sForm.id} isNew={sForm === "new"} onCancel={() => setSForm(null)} onSubmit={saveSvc}
+              init={sForm === "new" ? EMPTY_S : { title: sForm.title, icon: sForm.icon || "star", media: sForm.image ? [{ type: "image", url: sForm.image }] : [], link: sForm.link, active: sForm.active }} />
+          )}
+          {!svcs && <div className="card sk" style={{ height: 90 }} />}
+          {svcs && !svcs.length && <div className="empty">ยังไม่มีบริการ กด "เพิ่มบริการ" ด้านบน</div>}
+          {svcs && svcs.map((x, i) => (
+            <div className="card" key={x.id} style={x.active ? undefined : { opacity: .65 }}>
+              <div className="row">
+                <div className="ic ac" style={{ width: 52, height: 52, borderRadius: 14 }}>{x.image ? <img src={x.image} alt="" /> : <Icon n={x.icon || "star"} size={28} sw={1.6} />}</div>
+                <div className="grow">
+                  <div className="t bold">{x.title}</div>
+                  <div className="mu sm t">{x.link || "ไม่มีลิงก์"}{!x.active ? " · ซ่อนอยู่" : ""}</div>
+                </div>
+                <div className="col" style={{ display: "flex", gap: 6 }}>
+                  <button className="btn ghost sm" disabled={i === 0} onClick={() => sMove(x, -1)} aria-label="เลื่อนขึ้น">↑</button>
+                  <button className="btn ghost sm" disabled={i === svcs.length - 1} onClick={() => sMove(x, 1)} aria-label="เลื่อนลง">↓</button>
+                </div>
+              </div>
+              <div className="row wrapr" style={{ marginTop: 10, gap: 8 }}>
+                <button className="btn ghost sm" onClick={() => { setSForm(x); window.scrollTo({ top: 0, behavior: "smooth" }); }}>แก้ไข</button>
+                <button className="btn ghost sm" onClick={() => sToggle(x)}>{x.active ? "ซ่อน" : "แสดง"}</button>
+                <button className="btn danger sm" onClick={() => sDel(x)}>ลบ</button>
               </div>
             </div>
           ))}

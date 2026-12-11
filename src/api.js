@@ -147,6 +147,42 @@ export async function deleteBankAccount(id) {
   return http(`/admin/bank/${id}/delete`, "POST");
 }
 
+// ---------- บริการหน้าแรก (ปุ่มไอคอนใต้ช่องค้นหา) แอดมินจัดการได้ ----------
+const DEFAULT_SERVICES = [
+  { id: 1, title: "ซื้อไอดีเกม", icon: "shield", image: "", link: "#products", active: true },
+  { id: 2, title: "ตลาดซื้อขาย", icon: "cart", image: "", link: "#products", active: true },
+  { id: 3, title: "เติมเกมทันที", icon: "gamepad", image: "", link: "#products", active: true },
+  { id: 4, title: "บัตรเติมเกม", icon: "card", image: "", link: "#products", active: true },
+  { id: 5, title: "ลุ้นรางวัล", icon: "gift", image: "", link: "/wheel", active: true },
+  { id: 6, title: "เติมเงินมือถือ", icon: "phone", image: "", link: "/dashboard", active: true },
+];
+function svcDb() {
+  try { const d = JSON.parse(localStorage.getItem("app_services")); if (Array.isArray(d)) return d; } catch {}
+  return DEFAULT_SERVICES;
+}
+const saveSvc = (d) => localStorage.setItem("app_services", JSON.stringify(d));
+export async function services() { // สาธารณะ: เฉพาะที่เปิดแสดง
+  if (MOCK) return svcDb().filter((x) => x.active);
+  return publicGet("/services");
+}
+export async function adminServices() { if (MOCK) return svcDb(); return http("/admin/services"); }
+export async function addService(body) {
+  if (MOCK) { const d = svcDb(); d.push({ id: (d.reduce((m, x) => Math.max(m, x.id), 0) || 0) + 1, ...body }); saveSvc(d); return { ok: true }; }
+  return http("/admin/services", "POST", body);
+}
+export async function editService(id, body) {
+  if (MOCK) { const d = svcDb(); const i = d.findIndex((x) => x.id === id); if (i >= 0) d[i] = { id, ...body }; saveSvc(d); return { ok: true }; }
+  return http(`/admin/services/${id}`, "POST", body);
+}
+export async function moveService(id, dir) {
+  if (MOCK) { const d = svcDb(); const i = d.findIndex((x) => x.id === id), j = i + dir; if (i >= 0 && j >= 0 && j < d.length) [d[i], d[j]] = [d[j], d[i]]; saveSvc(d); return { ok: true }; }
+  return http(`/admin/services/${id}/move`, "POST", { dir });
+}
+export async function deleteService(id) {
+  if (MOCK) { saveSvc(svcDb().filter((x) => x.id !== id)); return { ok: true }; }
+  return http(`/admin/services/${id}/delete`, "POST");
+}
+
 // อัปโหลดรูป/วิดีโอ (แอดมินเท่านั้น) คืน { url, type }
 export async function upload(file) {
   if (MOCK) return needServer();

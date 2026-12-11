@@ -23,6 +23,9 @@ export function meta(r) {
     case "prize_delete": return { icon: "🗑️", tone: "er", title: "ลบรางวัล: " + r.note };
     case "price_change": return { icon: "🏷️", tone: "wn", title: "ปรับราคาหมุน " + r.note };
     case "role_change": return { icon: "🛡️", tone: "wn", title: `เปลี่ยนสิทธิ์เป็น ${r.note}` };
+    case "service_add": return { icon: "🧩", tone: "ok", title: "เพิ่มบริการ: " + r.note };
+    case "service_edit": return { icon: "🧩", tone: "ac", title: "แก้ไขบริการ: " + r.note };
+    case "service_delete": return { icon: "🧩", tone: "er", title: "ลบบริการ " + r.note };
     case "bank_add": return { icon: "🏦", tone: "ok", title: "เพิ่มบัญชีเติมเงิน: " + r.note };
     case "bank_edit": return { icon: "🏦", tone: "wn", title: "แก้ไขบัญชีเติมเงิน: " + r.note };
     case "bank_delete": return { icon: "🗑️", tone: "er", title: "ลบบัญชีเติมเงิน: " + r.note };
@@ -41,7 +44,7 @@ export const CATS = {
   shop: ["purchase", "product_add", "product_edit", "product_stock", "product_delete"],
   session: ["login", "logout", "session_timeout", "2fa_enable", "2fa_disable"],
   fail: ["login_failed", "topup_rejected"],
-  admin: ["role_change", "register", "bank_add", "bank_edit", "bank_delete"],
+  admin: ["role_change", "register", "bank_add", "bank_edit", "bank_delete", "service_add", "service_edit", "service_delete"],
 };
 
 function Row({ k, v }) { return v ? <div><dt>{k}</dt><dd>{v}</dd></div> : null; }

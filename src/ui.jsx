@@ -94,11 +94,21 @@ const ICONS = {
   phone: "M7 2h10v20H7z M11 18h2",
   menu: "M4 7h16 M4 12h16 M4 17h16",
   chev: "M9 6l6 6-6 6",
+  star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z",
+  fire: "M12 3c1 4 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z",
+  diamond: "M6 4h12l4 6-10 11L2 10z M2 10h20 M9 4l-2 6 5 11 5-11-2-6",
+  ticket: "M3 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4v0a2 2 0 0 0 0-4V6H3z M14 6v12",
+  wallet: "M3 7h16a2 2 0 0 1 2 2v10H5a2 2 0 0 1-2-2z M3 7l12-3v3 M16 14h.01",
+  chat: "M4 5h16v11H9l-5 4z",
+  crown: "M3 8l4 4 5-7 5 7 4-4-2 11H5z",
+  bolt: "M13 2L4 14h7l-1 8 9-12h-7z",
+  link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
 };
+export const ICON_KEYS = Object.keys(ICONS).filter((k) => !["menu", "chev", "user", "mail", "bell", "globe", "home", "grid", "clip", "headset"].includes(k));
 export function Icon({ n, size = 24, sw = 1.7 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={ICONS[n]} />
+      <path d={ICONS[n] || ICONS.star} />
     </svg>
   );
 }
