@@ -17,6 +17,13 @@ export default function Store() {
     <>
       <Navbar user={user} />
       <div className="page wide">
+        {user && (
+          <div className="wallet">
+            <div className="grow"><div className="mu sm">ยอดเงินคงเหลือ</div><div className="v">฿{baht(user.balance)}</div></div>
+            <Link className="btn sm" style={{ display: "inline-grid", placeItems: "center" }} to="/dashboard">＋ เติมเงิน</Link>
+            <Link className="btn ghost sm" style={{ display: "inline-grid", placeItems: "center" }} to="/dashboard">ของที่ได้รับ</Link>
+          </div>
+        )}
         <section className="sbanner">
           <span className="orb a" /><span className="orb b" />
           <h1>ไอเทม ไอดีเกม บัตรเติมเงิน<br />ส่งทันทีหลังชำระ</h1>

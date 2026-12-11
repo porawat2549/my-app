@@ -60,7 +60,7 @@ a{color:var(--ac2);text-decoration:none}h1,h2,h3{margin:0}
 .empty{text-align:center;color:var(--mu);padding:36px 0}
 
 /* ---- buttons / forms ---- */
-.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--grad);color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit;transition:transform .12s,box-shadow .2s,filter .2s;box-shadow:0 6px 20px rgba(99,102,241,.35)}
+.btn{white-space:nowrap;min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--grad);color:#fff;font-weight:700;font-size:15px;cursor:pointer;font-family:inherit;transition:transform .12s,box-shadow .2s,filter .2s;box-shadow:0 6px 20px rgba(99,102,241,.35)}
 .btn:hover:not(:disabled){filter:brightness(1.1);box-shadow:0 8px 26px rgba(99,102,241,.5)}
 .btn:active:not(:disabled){transform:scale(.97)}
 .btn:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
@@ -157,8 +157,9 @@ input[type=checkbox]{width:auto;min-height:0}
 .mp .add:hover{border-color:var(--ac);color:var(--tx)}
 
 /* odds editor */
-.odds .orow{display:grid;grid-template-columns:36px 1fr 86px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}
-.odds .orow input[type=number]{min-height:40px;text-align:right;padding:0 10px}
+.odds .orow{display:grid;grid-template-columns:36px 1fr 120px;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--bd)}
+.odds .orow input[type=number]{min-height:40px;text-align:right;padding:0 8px;min-width:0;flex:1}
+.odds .tot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}.odds .tot .grow{flex-basis:100%}
 .odds .bar{height:6px;border-radius:6px;background:var(--s2);overflow:hidden;margin-top:6px}.odds .bar i{display:block;height:100%;background:var(--grad);transition:width .2s}
 .total{font-weight:800;font-size:18px}.total.bad{color:var(--er)}.total.good{color:var(--ok)}
 
@@ -198,3 +199,7 @@ input[type=checkbox]{width:auto;min-height:0}
 @keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(var(--rot));opacity:.9}}
 .idle{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;background:#78350f;color:#fef3c7;border-radius:14px;padding:12px 16px;font-weight:700;text-align:center}
 .ic video{width:100%;height:100%;object-fit:cover}
+
+@media(max-width:480px){.brand span{display:none}.menu>button .badge{display:none}.top .in{gap:8px}}
+.wallet{display:flex;align-items:center;gap:12px;margin-top:16px;padding:14px 16px;border-radius:18px;background:var(--s1);border:1px solid var(--bd)}
+.wallet .v{font-size:22px;font-weight:800}

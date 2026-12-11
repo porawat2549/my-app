@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import useAuth from "../useAuth.js";
 import {
-  listUsers, adjustBalance, setRole, adminLogs, adminPrizes, addPrize, addStock, setWeight, deletePrize, setPrice,
+  listUsers, adjustBalance, setRole, adminLogs, adminPrizes, addPrize, addStock, deletePrize, setPrice,
   setPrizeImage, setOdds, upload, adminProducts, addProduct, editProduct, addProductStock, deleteProduct,
 } from "../api.js";
 import { Navbar, BottomNav, Skeleton, baht, ago, PRIZE_CAT } from "../ui.jsx";
@@ -11,7 +11,7 @@ import LogList, { CATS } from "../LogList.jsx";
 import { MediaPicker, Cover } from "../Media.jsx";
 
 const CAT_TABS = [["all", "ทั้งหมด"], ["money", "การเงิน"], ["wheel", "วงล้อ/รางวัล"], ["shop", "ร้านค้า"], ["session", "เข้า-ออก/2FA"], ["fail", "ล้มเหลว"], ["admin", "สิทธิ์/สมัคร"]];
-const EMPTY = { name: "", emoji: "🎁", category: "card", weight: 10, codes: "", media: [] };
+const EMPTY = { name: "", emoji: "🎁", category: "card", percent: "10", codes: "", media: [] };
 const EMPTY_P = { name: "", description: "", price: "", media: [], active: true, codes: "" };
 
 // ---------- ปรับโอกาสของรางวัลเป็น % ----------
@@ -37,7 +37,7 @@ function OddsEditor({ prizes, onSave }) {
   return (
     <div className="card odds">
       <h2>📊 ปรับเปอร์เซ็นต์โอกาส</h2>
-      <p className="hint">ตั้งโอกาสออกของแต่ละรางวัล รวมต้อง 100% · ถ้ารางวัลไหนหมดสต็อก ระบบจะกระจายโอกาสให้รางวัลที่เหลืออัตโนมัติ · ใส่ 0 = ปิดชั่วคราว</p>
+      <p className="hint">มีวงล้อเดียว — ตั้งโอกาสของแต่ละช่องในวงล้อ รวมต้อง 100% · ช่องที่หมดสต็อกจะถูกข้าม และโอกาสกระจายให้ช่องที่เหลือเอง · ใส่ 0 = ปิดช่องชั่วคราว</p>
       {prizes.map((p) => (
         <div className="orow" key={p.id}>
           <div className="ic ac">{p.image ? <img src={p.image} alt="" /> : p.emoji}</div>
@@ -51,7 +51,7 @@ function OddsEditor({ prizes, onSave }) {
           </div>
         </div>
       ))}
-      <div className="row" style={{ marginTop: 12 }}>
+      <div className="tot">
         <div className="grow"><span className="mu sm">รวม</span> <span className={"total " + (good ? "good" : "bad")}>{total.toFixed(2)}%</span></div>
         <button className="btn ghost sm" onClick={() => spread(prizes.map(() => 1))}>แบ่งเท่าๆ กัน</button>
         <button className="btn ghost sm" onClick={() => spread(prizes.map((p) => num(p.id)))} disabled={total <= 0 || good}>ปรับให้รวม 100%</button>
@@ -148,17 +148,13 @@ export default function Admin() {
     e.preventDefault();
     const codes = np.codes.split("\n").map((s) => s.trim()).filter(Boolean);
     const image = (np.media[0] && np.media[0].url) || "";
-    if (await run(() => addPrize({ name: np.name, emoji: np.emoji, category: np.category, weight: +np.weight, codes, image }), "เพิ่มรางวัลแล้ว")) {
+    if (await run(() => addPrize({ name: np.name, emoji: np.emoji, category: np.category, percent: +np.percent, codes, image }), "เพิ่มรางวัลแล้ว")) {
       setNp(EMPTY); setAddOpen(false);
     }
   }
   async function stock(p) {
     const codes = await askLines(`เพิ่มสต็อก ${p.emoji} ${p.name}`, "1 บรรทัด = 1 รายการ (โค้ดบัตร หรือ ไอดี:รหัสผ่าน)");
     if (codes) run(() => addStock(p.id, codes), `เพิ่ม ${codes.length} รายการแล้ว`);
-  }
-  async function weight(p) {
-    const w = await askNumber(`น้ำหนัก ${p.name}`, "ยิ่งมากยิ่งออกบ่อย (0 = ปิดชั่วคราว) — แนะนำใช้ตัวปรับ % ด้านบนแทน", p.weight);
-    if (w != null) run(() => setWeight(p.id, Math.round(w)), "ปรับน้ำหนักแล้ว");
   }
   async function del(p) {
     if (await ask(`ลบ ${p.emoji} ${p.name}?`, `จะลบของที่ยังไม่ถูกสุ่ม ${p.stock} รายการ ส่วนที่ผู้ใช้ได้ไปแล้วยังอยู่ในคลังของเขา`, "ลบเลย", true))
@@ -282,12 +278,12 @@ export default function Admin() {
               <div className="grow"><div className="mu sm">ราคาต่อการหมุน</div><div className="bold" style={{ fontSize: 22 }}>฿{pz ? baht(pz.price) : "–"}</div></div>
               <button className="btn ghost sm" onClick={price}>เปลี่ยนราคา</button>
             </div>
-            <button className="btn block" onClick={() => setAddOpen(!addOpen)}>{addOpen ? "ปิดฟอร์ม" : "＋ เพิ่มรางวัลใหม่"}</button>
+            <button className="btn block" onClick={() => setAddOpen(!addOpen)}>{addOpen ? "ปิดฟอร์ม" : "＋ เพิ่มของเข้าวงล้อ"}</button>
           </div>
 
           {addOpen && (
             <form className="card" onSubmit={newPrize}>
-              <h2>เพิ่มรางวัล</h2>
+              <h2>เพิ่มของเข้าวงล้อ</h2>
               <label>ชื่อรางวัล</label>
               <input required maxLength={60} value={np.name} onChange={(e) => setNp({ ...np, name: e.target.value })} placeholder="เช่น บัตรเติมเงิน 50 บาท" />
               <label>รูปรางวัล (ไม่ใส่ = ใช้อีโมจิ)</label>
@@ -299,14 +295,15 @@ export default function Admin() {
                     {Object.entries(PRIZE_CAT).filter(([k]) => k !== "product").map(([k, t]) => <option key={k} value={k}>{t}</option>)}
                   </select></div>
               </div>
-              <label>น้ำหนักเริ่มต้น (ยิ่งมากยิ่งออกบ่อย — หลังเพิ่มแล้วปรับเป็น % ได้)</label>
-              <input type="number" inputMode="numeric" min="1" required value={np.weight} onChange={(e) => setNp({ ...np, weight: e.target.value })} />
+              <label>โอกาสออกของช่องนี้ (%)</label>
+              <input type="number" inputMode="decimal" min="0.01" max="100" step="0.01" required value={np.percent} onChange={(e) => setNp({ ...np, percent: e.target.value })} />
+              <p className="hint">ช่องอื่นในวงล้อจะลดลงตามสัดส่วนให้รวมเป็น 100% อัตโนมัติ (ถ้าเป็นช่องแรก จะได้ 100%) ปรับทีหลังได้ที่ "ปรับเปอร์เซ็นต์โอกาส"</p>
               {np.category !== "none" && (<>
                 <label>โค้ด / ไอดี (1 บรรทัด = 1 ชิ้น = 1 สต็อก)</label>
                 <textarea required value={np.codes} onChange={(e) => setNp({ ...np, codes: e.target.value })} placeholder={"ABCD-1234-EFGH\nหรือ  ไอดี:รหัสผ่าน"} />
               </>)}
               {np.category === "none" && <p className="hint">ประเภท "ไม่ได้รางวัล" ไม่มีสต็อก ใช้ปรับอัตราที่ผู้เล่นไม่ได้อะไร</p>}
-              <button className="btn block">บันทึกรางวัล</button>
+              <button className="btn block">เพิ่มเข้าวงล้อ</button>
             </form>
           )}
 
@@ -316,7 +313,7 @@ export default function Admin() {
 
           <input ref={imgRef} type="file" hidden accept="image/png,image/jpeg,image/gif,image/webp" onChange={pickImg} />
           {!pz && <div className="card sk" style={{ height: 90 }} />}
-          {pz && !pz.prizes.length && <div className="empty">ยังไม่มีรางวัล กด "เพิ่มรางวัลใหม่" ด้านบน</div>}
+          {pz && !pz.prizes.length && <div className="empty">ยังไม่มีของในวงล้อ กด "เพิ่มของเข้าวงล้อ" ด้านบน</div>}
           {pz && pz.prizes.map((p) => (
             <div className="card" key={p.id}>
               <div className="row">
@@ -333,7 +330,6 @@ export default function Admin() {
                 {p.category !== "none" && <button className="btn sm" onClick={() => stock(p)}>＋ สต็อก</button>}
                 <button className="btn ghost sm" onClick={() => { setImgFor(p); imgRef.current.click(); }}>🖼️ {p.image ? "เปลี่ยนรูป" : "ใส่รูป"}</button>
                 {p.image && <button className="btn ghost sm" onClick={() => run(() => setPrizeImage(p.id, ""), "ลบรูปแล้ว")}>ลบรูป</button>}
-                <button className="btn ghost sm" onClick={() => weight(p)}>น้ำหนัก</button>
                 <button className="btn danger sm" onClick={() => del(p)}>ลบ</button>
               </div>
             </div>
