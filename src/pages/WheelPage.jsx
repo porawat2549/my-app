@@ -57,30 +57,39 @@ export default function WheelPage() {
     } catch (e) { fail("หมุนไม่สำเร็จ", e.message); }
     setBusy(false);
   }
+  const [agree, setAgree] = useState(false);
+  const rules = () => base.fire({
+    title: "กติกาและของรางวัล",
+    html: `<div style="text-align:left;font-size:14px">
+      <p style="margin:0 0 10px">ค่าหมุน <b>฿${baht(price)}</b> / ครั้ง · ระบบสุ่มและแจกรางวัลที่เซิร์ฟเวอร์ ผลไม่เปลี่ยนแม้ปิดหน้าจอระหว่างหมุน</p>
+      ${prizes.length ? prizes.map((p) => `<div style="display:flex;gap:10px;align-items:center;padding:7px 0;border-top:1px solid #4a3521">
+        <span style="width:30px;text-align:center">${p.image ? `<img src="${esc(p.image)}" width="28" height="28" style="border-radius:8px;object-fit:cover"/>` : esc(p.emoji)}</span>
+        <span style="flex:1">${esc(p.name)}<br/><small style="opacity:.65">${esc(PRIZE_CAT[p.category] || "")}${p.stock != null ? ` · เหลือ ${p.stock}` : ""}</small></span>
+        <b>${p.odds.toFixed(1)}%</b></div>`).join("") : "ตอนนี้ยังไม่มีรางวัลในวงล้อ"}
+    </div>`,
+    confirmButtonText: "ปิด",
+  });
   return (
     <>
       <Navbar user={user} balance={bal ?? undefined} />
       <div className="page">
-        <div className="card" style={{ textAlign: "center" }}>
-          {user && <div className="row"><span className="mu grow" style={{ textAlign: "left" }}>ยอดคงเหลือ</span><b>฿{baht(balance)}</b></div>}
-          <Wheel prizes={prizes} deg={deg} anim={anim} />
-          <button className="btn block" disabled={busy || !prizes.length} onClick={doSpin}>
-            {busy ? "กำลังหมุน…" : loaded && !user ? "🔑 เข้าสู่ระบบเพื่อหมุน" : `🎡 หมุนวงล้อ ฿${baht(price)}`}
-          </button>
-          <p className="hint">ระบบสุ่มและแจกรางวัลที่เซิร์ฟเวอร์ ผลไม่เปลี่ยนแม้ปิดหน้าจอระหว่างหมุน</p>
+        <div className="wtabs">
+          <div className="on">ผู้ถูกรางวัล</div>
+          <div className="mq"><span>· วงล้อมหาสนุก ลุ้นไอดีเกม บัตรเติมเงิน และอื่นๆ อีกมากมาย ·</span></div>
         </div>
-        <div className="card">
-          <h2>รางวัลและโอกาสได้รับ</h2>
-          {!prizes.length && <p className="mu">ตอนนี้ยังไม่มีรางวัลในวงล้อ</p>}
-          {prizes.map((p) => (
-            <div className="li" key={p.id} style={{ cursor: "default" }}>
-              <div className="ic ac">{p.image ? <img src={p.image} alt="" /> : p.emoji}</div>
-              <div className="grow"><div className="t bold">{p.name}</div>
-                <div className="mu sm">{PRIZE_CAT[p.category]}{p.stock != null ? ` · เหลือ ${p.stock}` : ""}</div></div>
-              <div className="am">{p.odds.toFixed(1)}%</div>
-            </div>
-          ))}
+        <div className="wtitle">
+          <h1>วงล้อที่1(Standard)</h1>
+          <button className="rulesbtn" onClick={rules}>กติกาและของรางวัล</button>
         </div>
+        <div className="wsub">เปิดให้ร่วมสนุก · {baht(price).replace(/\.00$/, "")} แต้ม / ครั้ง{user ? ` · คงเหลือ ฿${baht(balance)}` : ""}</div>
+        <Wheel prizes={prizes} deg={deg} anim={anim} />
+        <label className="agree">
+          <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} />
+          <span>ฉันอ่านและยอมรับกติกาและจำนวนแต้มต่อครั้งแล้ว</span>
+        </label>
+        <button className="spinbtn" disabled={busy || !prizes.length || !agree} onClick={doSpin}>
+          {busy ? "กำลังหมุน…" : loaded && !user ? "เข้าสู่ระบบเพื่อหมุน" : "หมุนวงล้อ"}
+        </button>
       </div>
       <BottomNav role={user?.role} guest={loaded && !user} />
       {user && <IdleGuard seconds={user.idle_secs || 900} />}

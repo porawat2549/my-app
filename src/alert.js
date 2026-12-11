@@ -1,8 +1,8 @@
 import Swal from "sweetalert2";
 
 const base = Swal.mixin({
-  background: "#0f1626", color: "#e7ecf6", heightAuto: false,
-  confirmButtonColor: "#38bdf8", cancelButtonColor: "#334155", denyButtonColor: "#334155",
+  background: "#150d0f", color: "#e7ecf6", heightAuto: false,
+  confirmButtonColor: "#c0141f", cancelButtonColor: "#334155", denyButtonColor: "#334155",
 });
 
 export const toast = (title, icon = "success") =>

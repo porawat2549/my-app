@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { logout } from "./api.js";
 import { toast, base } from "./alert.js";
 
@@ -72,68 +72,145 @@ function useTwoFaReminder(user) {
   }, [user && user.id, user && user.totp_enabled]);
 }
 
+export const BRAND = "PorawatShop";
+export const TAGLINE = "THE BEST OF GAME STORE CENTER";
+// ช่องทางติดต่อ — แก้ข้อความตรงนี้ได้เลย
+export const CONTACT_HTML = "ติดต่อแอดมินได้ทาง LINE / Facebook<br/>ทุกวัน 09:00 – 24:00 น.";
+
+const ICONS = {
+  home: "M3 11l9-8 9 8v10a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z",
+  grid: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
+  user: "M12 4a4 4 0 1 0 .01 0 M4 21c0-4 4-6 8-6s8 2 8 6",
+  clip: "M9 3h6v3H9z M7 5H5v16h14V5h-2 M9 11h6 M9 15h6",
+  headset: "M4 14v-2a8 8 0 0 1 16 0v2 M4 14h3v5H4z M17 14h3v5h-3z M20 19c0 2-3 3-6 3",
+  mail: "M3 5h18v14H3z M3 7l9 6 9-6",
+  bell: "M6 17v-6a6 6 0 0 1 12 0v6l2 2H4z M10 21h4",
+  globe: "M12 3a9 9 0 1 0 .01 0 M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M8.5 12l2.5 2.5 4.5-5",
+  cart: "M3 4h3l2.5 11h9L20 7H7 M10 20h.01 M17 20h.01",
+  gamepad: "M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5.2 2L14 14h-4l-1.8 2A3 3 0 0 1 3 14v-2a4 4 0 0 1 4-4z M8 10.5v3 M6.5 12h3 M16 11h.01 M18 13h.01",
+  card: "M3 6h18v13H3z M3 10h18 M7 15h4",
+  gift: "M3 9h18v4H3z M5 13v8h14v-8 M12 9v12 M12 9S10 4 8 5s0 4 4 4 M12 9s2-5 4-4 0 4-4 4",
+  phone: "M7 2h10v20H7z M11 18h2",
+  menu: "M4 7h16 M4 12h16 M4 17h16",
+  chev: "M9 6l6 6-6 6",
+};
+export function Icon({ n, size = 24, sw = 1.7 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONS[n]} />
+    </svg>
+  );
+}
+
+export function LogoMark({ size = 64 }) {
+  return (
+    <svg className="logomark" width={size} height={size} viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#fff1b8" /><stop offset=".45" stopColor="#e2b53c" /><stop offset="1" stopColor="#8a6414" />
+        </linearGradient>
+      </defs>
+      <circle cx="50" cy="50" r="47" fill="#050505" stroke="url(#lg)" strokeWidth="4" />
+      <circle cx="50" cy="50" r="39" fill="none" stroke="url(#lg)" strokeWidth="1" opacity=".6" />
+      <text x="50" y="68" textAnchor="middle" fontSize="58" fontWeight="800" fontFamily="Prompt, sans-serif" fill="url(#lg)">P</text>
+    </svg>
+  );
+}
+
 export function Navbar({ user, balance }) {
-  const nav = useNavigate();
   const [open, setOpen] = useState(false);
+  const [uopen, setUopen] = useState(false);
   const box = useRef(null);
+  const ubox = useRef(null);
   const { pathname } = useLocation();
   useTwoFaReminder(user);
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => { setOpen(false); setUopen(false); }, [pathname]);
   useEffect(() => {
-    const h = (e) => { if (box.current && !box.current.contains(e.target)) setOpen(false); };
+    const h = (e) => {
+      if (box.current && !box.current.contains(e.target)) setOpen(false);
+      if (ubox.current && !ubox.current.contains(e.target)) setUopen(false);
+    };
     document.addEventListener("pointerdown", h);
     return () => document.removeEventListener("pointerdown", h);
   }, []);
-  const links = [["/", "🛍️ ร้านค้า"], ["/wheel", "🎡 วงล้อ"]];
-  if (user) links.push(["/dashboard", "👛 บัญชีของฉัน"]);
-  if (user && user.role === "admin") links.push(["/admin", "⚙️ จัดการ"]);
+  const links = [["/", "🛍️ ร้านค้า"], ["/wheel", "🎡 วงล้อลุ้นรางวัล"]];
+  if (user) links.push(["/dashboard", "👛 บัญชีของฉัน"], ["/security", "🔐 ความปลอดภัย / 2FA"]);
+  if (user && user.role === "admin") links.push(["/admin", "⚙️ จัดการระบบ"]);
   const out = async () => { await logout(); location.assign("/"); };
+  const name = user ? user.email.split("@")[0] : "";
   return (
-    <div className="top"><div className="in">
-      <Link className="brand" to="/"><i>🛒</i><span>PorawatShopTH</span></Link>
-      <nav className="nav">
-        {links.map(([to, t]) => <NavLink key={to} to={to} end className={({ isActive }) => (isActive ? "on" : "")}>{t}</NavLink>)}
-      </nav>
-      <div className="sp" />
-      {user ? (<>
-        <Link className="bal" to="/dashboard" title="ยอดเงินคงเหลือ">฿{baht(balance ?? user.balance)}</Link>
+    <>
+      <div className="ubar"><div className="in">
+        {user ? (<>
+          <Link className="topup" to="/dashboard">เติมเครดิต</Link>
+          <Link className="ib" to="/dashboard" aria-label="กล่องข้อความ"><Icon n="mail" size={22} /></Link>
+          <Link className="ib" to="/dashboard" aria-label="แจ้งเตือน"><Icon n="bell" size={22} /></Link>
+          <Link className="ib" to="/wheel" aria-label="ภาษา"><Icon n="globe" size={22} /></Link>
+          <div className="sp" />
+          <Link className="bal" to="/dashboard" title="ยอดเงินคงเหลือ">฿{baht(balance ?? user.balance)}</Link>
+          <div className="umenu" ref={ubox}>
+            <button onClick={() => setUopen(!uopen)}><Icon n="user" size={20} /><span className="nm">{name}</span><span className="caret">▾</span></button>
+            {uopen && (
+              <div className="dd">
+                <div className="who">{user.email}{user.role === "admin" && <span className="badge admin" style={{ marginLeft: 8 }}>admin</span>}</div>
+                <Link to="/dashboard">👛 บัญชีของฉัน</Link>
+                <Link to="/security">🔐 ความปลอดภัย / 2FA {user.totp_enabled === false && <span className="dotwarn" />}</Link>
+                {user.role === "admin" && <Link to="/admin">⚙️ จัดการระบบ</Link>}
+                <hr />
+                <button onClick={out}>🚪 ออกจากระบบ</button>
+              </div>
+            )}
+          </div>
+        </>) : (<>
+          <Link className="ib" to="/wheel" aria-label="ภาษา"><Icon n="globe" size={22} /></Link>
+          <div className="sp" />
+          <Link className="ghostb" to={"/login?next=" + encodeURIComponent(pathname)}>เข้าสู่ระบบ</Link>
+          <Link className="topup" to="/register">สมัครสมาชิก</Link>
+        </>)}
+      </div></div>
+      <header className="hdr"><div className="in">
+        <Link className="brandx" to="/">
+          <LogoMark size={64} />
+          <div className="bt"><b>{BRAND.toUpperCase()}</b><small>{TAGLINE}</small></div>
+        </Link>
+        <div className="sp" />
         <div className="menu" ref={box}>
-          <button onClick={() => setOpen(!open)} aria-label="เมนูบัญชี">
-            <span className="pic">{user.email[0].toUpperCase()}</span>
-            {user.role === "admin" && <span className="badge admin">admin</span>}
-          </button>
+          <button className="menubtn" onClick={() => setOpen(!open)} aria-label="เมนู"><Icon n="menu" size={22} /><span>เมนู</span></button>
           {open && (
             <div className="dd">
-              <div className="who">{user.email}</div>
-              <Link to="/dashboard">👛 บัญชีของฉัน</Link>
-              <Link to="/security">🔐 ความปลอดภัย / 2FA {user.totp_enabled === false && <span className="dotwarn" />}</Link>
-              {user.role === "admin" && <Link to="/admin">⚙️ จัดการระบบ</Link>}
+              {links.map(([to, t]) => <Link key={to} to={to}>{t}</Link>)}
               <hr />
-              <button onClick={out}>🚪 ออกจากระบบ</button>
+              <button onClick={() => { setOpen(false); base.fire({ title: "ติดต่อเรา", html: CONTACT_HTML, confirmButtonText: "ตกลง" }); }}>🎧 ติดต่อเรา</button>
             </div>
           )}
         </div>
-      </>) : (<>
-        <Link className="btn ghost sm" style={{ display: "inline-grid", placeItems: "center" }} to={"/login?next=" + encodeURIComponent(pathname)}>เข้าสู่ระบบ</Link>
-        <Link className="btn sm" style={{ display: "inline-grid", placeItems: "center" }} to="/register">สมัคร</Link>
-      </>)}
-    </div></div>
+      </div></header>
+    </>
   );
 }
 // ชื่อเดิม (ให้โค้ดเก่าที่ import Topbar ยังใช้ได้)
 export const Topbar = Navbar;
 
 export function BottomNav({ role, guest }) {
-  const { pathname } = useLocation();
-  const left = [["/", "🛍️", "ร้านค้า"], ["/wheel", "🎡", "วงล้อ"]];
-  const right = role === "admin" ? [["/admin", "⚙️", "จัดการ"]] : [];
-  const primary = guest ? ["/login", "🔑", "เข้าสู่ระบบ"] : ["/dashboard", "👛", "บัญชี"];
-  const item = ([to, ic, t]) => <Link key={to} to={to} className={pathname === to ? "on" : ""}><b>{ic}</b>{t}</Link>;
+  const { pathname, hash } = useLocation();
+  const nav = useNavigate();
+  const primary = guest ? ["/login", "บัญชี"] : ["/dashboard", "บัญชี"];
+  const homeOn = pathname === "/" && hash !== "#products";
+  const svcOn = pathname === "/" && hash === "#products";
+  const goSvc = (e) => {
+    e.preventDefault();
+    if (pathname === "/") { document.getElementById("products")?.scrollIntoView({ behavior: "smooth" }); history.replaceState(null, "", "/#products"); nav("/#products", { replace: true }); }
+    else nav("/#products");
+  };
+  const contact = () => base.fire({ title: "ติดต่อเรา", html: CONTACT_HTML, confirmButtonText: "ตกลง" });
   return (
     <div className="bnav"><div className="in">
-      {left.map(item)}
-      <Link to={primary[0]} className={"primary " + (pathname === primary[0] ? "on" : "")}><b>{primary[1]}</b><span>{primary[2]}</span></Link>
-      {right.map(item)}
+      <Link to="/" className={homeOn ? "on" : ""}><Icon n="home" /><span>หน้าแรก</span></Link>
+      <Link to="/#products" onClick={goSvc} className={svcOn ? "on" : ""}><Icon n="grid" /><span>บริการ</span></Link>
+      <Link to={primary[0]} className={"primary " + (pathname === primary[0] ? "on" : "")}><b><Icon n="user" size={28} sw={1.8} /></b><span>{primary[1]}</span></Link>
+      <Link to={guest ? "/login" : role === "admin" ? "/admin" : "/dashboard"} className={pathname === "/admin" ? "on" : ""}><Icon n="clip" /><span>{role === "admin" ? "จัดการ" : "รายการของฉัน"}</span></Link>
+      <a href="#contact" onClick={(e) => { e.preventDefault(); contact(); }}><Icon n="headset" /><span>ติดต่อเรา</span></a>
     </div></div>
   );
 }
